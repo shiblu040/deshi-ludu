@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.shiblu040.deshiludu",
+  "appName": "Deshi Ludu",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b5d43"
+  }
+}
