@@ -35,28 +35,34 @@ h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8e1d17}
 .btn.alt{background:var(--dark);box-shadow:0 5px 0 #000}
 .err{color:#b3261e;font-weight:600;min-height:1.5em;margin:4px 0 0}
-#banner{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:#0003;margin-bottom:8px;font-weight:700;font-size:18px}
-#banner .dot{flex:none}
-#banner span{flex:1}
-.boardbox{position:relative;width:100%;aspect-ratio:1;background:var(--board);border-radius:14px;padding:6px;box-shadow:0 14px 34px #0007,0 0 0 5px #6b4a22,0 0 0 8px #3d2a12}
+.boardbox{position:relative;width:min(100%,calc(100dvh - 330px));min-width:min(100%,300px);margin:0 auto;aspect-ratio:1;background:var(--board);border-radius:14px;padding:6px;box-shadow:0 14px 34px #0007,0 0 0 5px #6b4a22,0 0 0 8px #3d2a12}
 #board{width:100%;height:100%;display:block}
 .pc{cursor:pointer;transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
 .pc .ring{display:none}
 .pc.dbl .ring{display:block}
 .pc.act .body{animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.72}}
-#msg{min-height:52px;margin:14px 0 6px;padding:10px 14px;border-radius:14px;background:#fff;color:var(--dark);font-weight:700;text-align:center;opacity:0;transform:translateY(6px);transition:.25s}
-#msg.show{opacity:1;transform:none}
-#msg.bad{background:#ffe1dc;color:#8e1d17}
-.tray{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#dice{display:flex;gap:8px;flex:1;flex-wrap:wrap;min-height:58px}
-.die{width:56px;height:56px;border-radius:12px;border:0;background:#fff;box-shadow:0 4px 0 #b9a77e;cursor:pointer;padding:6px}
-.die[aria-pressed=true]{outline:4px solid var(--accent);transform:translateY(-3px)}
+/* one pad per player, at that player's side of the board; the far side is turned to face them */
+#game{min-height:calc(100dvh - 80px);display:flex;flex-direction:column;justify-content:center}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.pads.top .pad{transform:rotate(180deg)}
+.pad{--pc:#888;--pt:#fff;border-radius:16px;padding:8px;background:#00000038;border:2px solid #ffffff1f;opacity:.5;display:grid;gap:6px;min-height:118px;align-content:start;transition:opacity .2s,box-shadow .2s}
+.pad.off{visibility:hidden}
+.pad.on{opacity:1;border-color:var(--pc);background:color-mix(in srgb,var(--pc) 26%,#0000004d);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 45%,transparent),0 8px 20px #0005}
+.pname{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;line-height:1.2}
+.pname .dot{width:16px;height:16px;flex:none}
+.pname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdice{display:flex;gap:6px;flex-wrap:wrap;min-height:44px}
+.die{width:44px;height:44px;border-radius:10px;border:0;background:#fff;box-shadow:0 3px 0 #b9a77e;cursor:pointer;padding:5px;flex:none}
+.die[aria-pressed=true]{outline:4px solid var(--accent);transform:translateY(-2px)}
 .die.used{opacity:.45}
 .die svg{width:100%;height:100%}
-#roll{width:auto;flex:none;min-width:130px;margin:0}
-#roll:disabled{opacity:.45}
-.hint{font-size:14px;opacity:.85;margin-top:8px;text-align:center}
+.rollb{min-height:52px;border:0;border-radius:14px;background:var(--pc);color:var(--pt);font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #0006}
+.rollb:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.rollb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pmsg{font-size:14px;font-weight:600;line-height:1.3;min-height:1.3em}
+.pmsg.bad{background:#ffe1dc;color:#8e1d17;border-radius:8px;padding:4px 8px}
+.pmsg.good{background:#fff;color:var(--dark);border-radius:8px;padding:4px 8px}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .modal.open{display:flex}
 .modal .card{max-width:520px;width:100%;max-height:86vh;overflow:auto}
@@ -76,7 +82,7 @@ h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0
 .rolling{animation:shake .4s}
 @keyframes shake{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 @media (prefers-reduced-motion:reduce){.pc,.pc.act .body,.rolling{transition:none;animation:none}}
-@media(max-width:400px){h1{font-size:28px}.die{width:48px;height:48px}.prow{grid-template-columns:24px minmax(0,1fr) 100px}}
+@media(max-width:400px){h1{font-size:28px}.die{width:40px;height:40px}.prow{grid-template-columns:24px minmax(0,1fr) 100px}}
 </style>
 </head>
 <body>
@@ -102,14 +108,9 @@ h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0
   </section>
 
   <section id="game" class="hide">
-    <div id="banner"><i class="dot" id="bDot"></i><span id="bTxt"></span></div>
+    <div class="pads top"><div class="pad" id="pad0"></div><div class="pad" id="pad1"></div></div>
     <div class="boardbox"><svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg></div>
-    <div id="msg" role="status" aria-live="polite"></div>
-    <div class="tray">
-      <div id="dice"></div>
-      <button class="btn" id="roll"></button>
-    </div>
-    <div class="hint" id="hint"></div>
+    <div class="pads bot"><div class="pad" id="pad3"></div><div class="pad" id="pad2"></div></div>
   </section>
 </div>
 
@@ -131,7 +132,7 @@ h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0
 {
 const T = {
  en:{tag:'Custom-rules pass & play',lang:'Language',players:'Players',name:'Player',start:'Start game',resume:'Resume saved game',rules:'Rules',menu:'Menu',
-  roll:'Roll',rollAgain:'Six! Roll again',turn:"{n}'s turn",pick:'Pick a roll, then tap a piece. Use rolls one by one — 6 then 3 on the same piece = 9.',rollHint:'Tap Roll. All rolls are collected first, then you move.',
+  roll:'Roll',rollAgain:'Six! Roll again',turn:"{n}'s turn",pick:'Pick a roll, tap a piece',rollHint:'Tap Roll. All rolls are collected first, then you move.',
   triple:'Triple 6 cancelled — roll again',needSix:'Roll cancelled: a 6 is needed to open a piece',wall:'Roll cancelled: opponent Double wall',exact:'Roll cancelled: exact roll needed to enter home',odd:'Roll cancelled: a Double moves only with 2, 4 or 6',noMove:'Roll cancelled: no valid move for all rolls',
   invalid:'That move is not allowed with this roll',penalty:'Must Kata missed! Penalty — your piece was cut',cap:'Cut! No bonus roll',formed:'Double formed',broke:'Double split on the stoppage',home:'A piece reached home',
   fin:'{n} finished — place {p}',over:'Game over',sound:'Sound',music:'Music',sfx:'Sound effects',voice:'Voice announcements',sNote:'Voice uses your phone’s text-to-speech. For Bangla, install the Bangla voice in Google Text-to-speech settings.',
@@ -139,7 +140,7 @@ const T = {
   colors:['Red','Green','Yellow','Blue'],place:['1st','2nd','3rd','4th'],
   rulesList:['Roll first, move after: 6 gives another roll; all rolls are collected, then used one by one (on one piece or several).','Every roll must be usable. If not, the whole set is cancelled and the turn passes.','Three 6s in a row are cancelled, but you roll again.','No bonus rolls — not for cutting, reaching home, or a penalty.','Must Kata: if you can cut an opponent and you don’t, the piece that could have cut goes back to its yard. There are no hints.','Two of your pieces on a normal square make a Double (not on stoppages). A Double moves only with 2, 4 or 6 at half the count (6 = 3 squares) and cannot move in the same set it was formed.','A Double splits when it lands on a stoppage. An opponent’s Double is a wall for single pieces: land on it exactly, pass next turn. Only a Double can cut a Double.','Last 5 squares: no cutting, no Double rules. Enter home with the exact roll.','A 6 brings a piece out onto its start square.']},
  bn:{tag:'নিজস্ব নিয়মে পাস-অ্যান্ড-প্লে',lang:'ভাষা',players:'খেলোয়াড়',name:'খেলোয়াড়',start:'খেলা শুরু',resume:'আগের খেলা চালু করুন',rules:'নিয়ম',menu:'মেনু',
-  roll:'দান মারুন',rollAgain:'ছক্কা! আবার মারুন',turn:'{n}-এর পালা',pick:'একটা দান বাছুন, তারপর গুটিতে চাপ দিন। দান একটা একটা করে চালুন — একই গুটিতে ৬ আর ৩ = ৯ ঘর।',rollHint:'দান মারুন। আগে সব দান জমা হবে, তারপর চালবেন।',
+  roll:'দান মারুন',rollAgain:'ছক্কা! আবার মারুন',turn:'{n}-এর পালা',pick:'দান বাছুন, গুটিতে চাপ দিন',rollHint:'দান মারুন। আগে সব দান জমা হবে, তারপর চালবেন।',
   triple:'পরপর তিন ৬ বাতিল, আবার দান',needSix:'দান বাতিল: গুটি খুলতে ৬ লাগবে',wall:'দান বাতিল: সামনে প্রতিপক্ষের ডাবলের দেয়াল',exact:'দান বাতিল: ঘরে ঢুকতে ঠিক দান লাগবে',odd:'দান বাতিল: ডাবল শুধু ২, ৪, ৬ দিয়ে চলে',noMove:'দান বাতিল: সব দান চালার মতো চাল নেই',
   invalid:'এই দান দিয়ে এই চাল হবে না',penalty:'মাস্ট কাটা মিস! পেনাল্টি কার্যকর — আপনার গুটি কাটা গেল',cap:'কাটা! কোনো বোনাস দান নেই',formed:'ডাবল তৈরি হলো',broke:'স্টপেজে ডাবল ভেঙে গেল',home:'গুটি ঘরে ঢুকেছে',
   fin:'{n} শেষ করেছে — {p}',over:'খেলা শেষ',sound:'শব্দ',music:'মিউজিক',sfx:'সাউন্ড ইফেক্ট',voice:'কণ্ঠে ঘোষণা',sNote:'কণ্ঠ আপনার ফোনের টেক্সট-টু-স্পিচ দিয়ে চলে। বাংলার জন্য Google Text-to-speech সেটিংসে বাংলা ভয়েস ইনস্টল করুন।',
@@ -147,7 +148,7 @@ const T = {
   colors:['লাল','সবুজ','হলুদ','নীল'],place:['১ম','২য়','৩য়','৪র্থ'],
   rulesList:['আগে দান, পরে চাল: ৬ উঠলে আবার মারবেন; সব দান জমা হলে একটা একটা করে চালবেন (এক গুটিতে বা আলাদা গুটিতে)।','সব দান চালার মতো বৈধ চাল থাকতে হবে, না থাকলে পুরো দান বাতিল, পরের জনের পালা।','পরপর তিন ৬ বাতিল, কিন্তু আবার মারবেন।','কোনো বোনাস দান নেই — কাটলে, ঘরে ঢুকলে বা পেনাল্টিতেও না।','মাস্ট কাটা: কাটার সুযোগ থাকলে কাটতেই হবে। না কাটলে যে গুটি কাটতে পারত সেটি ঘরে ফেরত যাবে। কোনো ইঙ্গিত দেখানো হবে না।','সাধারণ ঘরে নিজের দুই গুটি এক হলে ডাবল (স্টপেজে নয়)। ডাবল শুধু ২, ৪, ৬ দিয়ে অর্ধেক ঘর চলে (৬ = ৩ ঘর), আর যে সেটে তৈরি হলো সেই সেটে চলবে না।','ডাবল স্টপেজে বসলে ভেঙে যায়। প্রতিপক্ষের ডাবল সিঙ্গেল গুটির জন্য দেয়াল: ঠিক তার ওপর বসুন, পরের পালায় পার হন। ডাবল কাটতে ডাবল লাগে।','শেষ ৫ ঘরে কাটাকাটি বা ডাবলের নিয়ম নেই। ঘরে ঢুকতে ঠিক দান লাগবে।','৬ উঠলে একটি গুটি নিজের শুরুর ঘরে বের হয়।']},
  nk:{tag:'আঙ্গো নিয়মে লুডু',lang:'ভাষা',players:'কয়জন খেলবো',name:'খেলুইড়া',start:'খেলা শুরু করেন',resume:'আগের খেলাডা চালান',rules:'নিয়ম',menu:'মেনু',
-  roll:'দান মারেন',rollAgain:'ছক্কা উইটছে! আবার মারেন',turn:'{n}-এর পালা',pick:'দান বাছি গুডিত টিপ দেন। দান একটা একটা করি চালান — এক গুডিত ৬ আর ৩ = ৯ ঘর।',rollHint:'দান মারেন। আগে হগল দান জমা অইবো, হেরপর চাইলবেন।',
+  roll:'দান মারেন',rollAgain:'ছক্কা উইটছে! আবার মারেন',turn:'{n}-এর পালা',pick:'দান বাছি গুডিত টিপ দেন',rollHint:'দান মারেন। আগে হগল দান জমা অইবো, হেরপর চাইলবেন।',
   triple:'তিনডা ছক্কা উডি গেছে, আবার মারো',needSix:'দান বাদ: ছক্কা ন উইটলে গুডি বাইর অইতো ন',wall:'দান বাদ: সামনে হেতাগো ডাবলের দেয়াল',exact:'দান বাদ: এক্কেরে ঠিক দান লাগবো',odd:'দান বাদ: ডাবল খালি ২, ৪, ৬ দি চলে',noMove:'দান বাদ: হগল দান চালানির জাগা নাই',
   invalid:'এই দানে এই চাল চইলতো ন',penalty:'কাডা মিস কইচ্ছেন! জরিমানায় আন্নের গুডি কাডা গেছে',cap:'কাডি দিছে! বোনাস দান নাই কিন্তু',formed:'ডাবল অই গেছে',broke:'স্টপেজে ডাবল ভাঙ্গি গেছে',home:'গুডি ঘরে হান্দাই গেছে',
   fin:'{n} খেলা শেষ কইচ্ছে — {p}',over:'খেলা খতম',sound:'আওয়াজ',music:'গান-বাজনা',sfx:'খটখটি আওয়াজ',voice:'মুখে কইবো',sNote:'কথা কয় আন্নের ফোনের টেক্সট-টু-স্পিচ দি। বাংলার লাই Google Text-to-speech-এ বাংলা ভয়েস লামাই লন।',
@@ -194,7 +195,7 @@ function drawBoard() {
   $('board').innerHTML = s;
   let p = '';
   for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++)
-    p += `<g class="pc" id="p${c}${i}" data-c="${c}" data-i="${i}"><circle class="ring" r=".5" fill="none" stroke="#2a1d10" stroke-width=".09" stroke-dasharray=".16 .08"/><g class="body"><ellipse cx="0" cy=".12" rx=".36" ry=".3" fill="#0005"/><circle r=".36" fill="${HEX[c]}" stroke="#2a1d10" stroke-width=".06"/><circle r=".22" fill="none" stroke="#fff" stroke-width=".06" opacity=".85"/><circle r=".36" fill="url(#gl)"/></g></g>`;
+    p += `<g class="pc" id="p${c}${i}" data-c="${c}" data-i="${i}"><circle class="ring" r=".56" fill="none" stroke="#2a1d10" stroke-width=".1" stroke-dasharray=".18 .09"/><g class="body"><ellipse cx="0" cy=".13" rx=".42" ry=".35" fill="#0005"/><circle r=".42" fill="${HEX[c]}" stroke="#2a1d10" stroke-width=".07"/><circle r=".25" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/><circle r=".42" fill="url(#gl)"/></g></g>`;
   $('pcs').innerHTML = p;
 }
 
@@ -211,21 +212,23 @@ function pips(n) {
 const speak = k => AU.voice(t(k), L);
 function announceTurn(queue) { if (G && !G.over) AU.voice(t('v_turn', { n: pname(E.cur(G)) }), L, queue); }
 let msgTimer;
-function say(txt, bad) {
-  const m = $('msg'); m.textContent = txt; m.className = 'show' + (bad ? ' bad' : '');
-  clearTimeout(msgTimer); msgTimer = setTimeout(() => m.className = '', 3200);
+function say(txt, bad, c) {
+  MSG = { txt, bad, c: c ?? (G ? E.cur(G) : 0) };
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => { MSG = null; if (G) renderPads(); }, 3500);
 }
 
+const POS = [[], [], [], []];   // where each piece is drawn, for tap detection
 function renderPieces() {
   const groups = {};
   G.colors.forEach(c => G.P[c].forEach((p, i) => { const [x, y, k] = cellOf(c, i, p.s); (groups[k] = groups[k] || []).push({ c, i, x, y }); }));
-  const OFF = [[0,0]], OFF2 = [[-.2,-.2],[.2,.2],[.2,-.2],[-.2,.2],[0,0],[-.25,0],[.25,0],[0,-.25]];
+  const OFF = [[0,0]], OFF2 = [[-.22,-.22],[.22,.22],[.22,-.22],[-.22,.22],[0,0],[-.26,0],[.26,0],[0,-.26]];
   const cur = G.over ? -1 : E.cur(G);
   for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) $('p' + c + i).style.display = G.colors.includes(c) ? '' : 'none';
   Object.values(groups).forEach(list => {
     const many = list.length > 1;
     list.forEach((o, n) => {
-      const [dx, dy] = many ? OFF2[n % 8] : OFF[0], sc = many ? .72 : 1, el = $('p' + o.c + o.i);
+      const [dx, dy] = many ? OFF2[n % 8] : OFF[0], sc = many ? .68 : 1, el = $('p' + o.c + o.i);
+      POS[o.c][o.i] = [o.x + dx, o.y + dy];
       el.style.transform = `translate(${o.x + dx}px,${o.y + dy}px) scale(${sc})`;
       el.classList.toggle('dbl', G.P[o.c][o.i].pr !== null);
       el.classList.toggle('act', o.c === cur && G.phase === 'move');
@@ -233,19 +236,35 @@ function renderPieces() {
     });
   });
 }
+const TXT = ['#fff', '#fff', '#2a1d10', '#fff'];
+let MSG = null, CANCEL = null, rollingDie = null;
+function renderPads() {
+  const cur = G.over ? -1 : E.cur(G);
+  if (sel >= G.dice.length) sel = 0;
+  for (let c = 0; c < 4; c++) {
+    const pad = $('pad' + c), inGame = G.colors.includes(c);
+    pad.className = 'pad' + (inGame ? '' : ' off') + (c === cur ? ' on' : '');
+    if (!inGame) { pad.innerHTML = ''; continue; }
+    pad.style.setProperty('--pc', HEX[c]); pad.style.setProperty('--pt', TXT[c]);
+    const done = G.ranks.includes(c);
+    let dice = '', body = '';
+    if (c === cur) {
+      const show = rollingDie ? G.dice.concat(rollingDie) : G.dice;
+      dice = show.map((d, k) => `<button class="die${rollingDie && k === show.length - 1 ? ' rolling' : ''}" data-k="${k}" aria-label="${num(d)}" aria-pressed="${G.phase === 'move' && k === sel}">${pips(d)}</button>`).join('');
+      body = G.phase === 'roll'
+        ? `<button class="rollb" data-roll="${c}">${esc(G.dice.length ? t('rollAgain') : t('roll'))}</button>`
+        : `<div class="pmsg">${esc(t('pick'))}</div>`;
+    } else if (CANCEL && CANCEL.c === c) {
+      dice = CANCEL.dice.map(d => `<span class="die used">${pips(d)}</span>`).join('');
+    }
+    const m = MSG && MSG.c === c ? `<div class="pmsg ${MSG.bad ? 'bad' : 'good'}" role="status">${esc(MSG.txt)}</div>` : '';
+    const place = done ? ' · ' + esc(T[L].place[G.ranks.indexOf(c)]) : '';
+    pad.innerHTML = `<div class="pname"><i class="dot" style="background:${HEX[c]}"></i><b>${esc(pname(c))}</b>${place}</div><div class="pdice">${dice}</div>${m}${body}`;
+  }
+}
 function render() {
   if (!G) return;
-  const c = E.cur(G);
-  $('bDot').style.background = COL[c];
-  $('bTxt').textContent = G.over ? t('over') : t('turn', { n: pname(c) });
-  $('banner').style.boxShadow = `inset 6px 0 0 ${HEX[c]}`;
-  if (sel >= G.dice.length) sel = 0;
-  $('dice').innerHTML = G.dice.map((d, k) => `<button class="die" data-k="${k}" aria-label="${num(d)}" aria-pressed="${G.phase === 'move' && k === sel}">${pips(d)}</button>`).join('');
-  const r = $('roll');
-  r.disabled = G.phase !== 'roll';
-  r.textContent = G.phase === 'roll' && G.dice.length ? t('rollAgain') : t('roll');
-  r.style.background = HEX[c];
-  $('hint').textContent = G.phase === 'move' ? t('pick') : t('rollHint');
+  renderPads();
   renderPieces();
 }
 
@@ -256,26 +275,45 @@ function doRoll() {
   if (busy || !G || G.phase !== 'roll') return;
   busy = true; AU.sfx('roll');
   const d = rand6();
-  G.dice.push(d); render(); G.dice.pop();
-  const last = $('dice').lastElementChild; if (last) last.classList.add('rolling');
+  CANCEL = null; MSG = null; rollingDie = d; renderPads();
   setTimeout(() => {
+    rollingDie = null;
     const prev = E.cur(G), r = E.roll(G, d); G = r.g;
-    if (r.ev.type === 'triple') { say(t('triple'), true); AU.sfx('triple'); speak('v_triple'); }
-    else if (r.ev.type === 'cancel') { say(t(r.ev.reason), true); AU.sfx('cancel'); AU.voice(t(r.ev.reason), L); announceTurn(true); }
-    else if (r.ev.type === 'six') { say(t('rollAgain')); AU.sfx('six'); speak('v_six'); }
+    if (r.ev.type === 'triple') { say(t('triple'), true, prev); AU.sfx('triple'); speak('v_triple'); }
+    else if (r.ev.type === 'cancel') { CANCEL = { c: prev, dice: r.ev.dice }; say(t(r.ev.reason), true, prev); AU.sfx('cancel'); AU.voice(t(r.ev.reason), L); announceTurn(true); }
+    else if (r.ev.type === 'six') { AU.sfx('six'); speak('v_six'); }
     sel = 0; busy = false; render(); save();
-    if (r.ev.type === 'cancel') showCancelled(r.ev.dice);
   }, 420);
 }
-function showCancelled(dice) {
-  $('dice').innerHTML = dice.map(d => `<span class="die used">${pips(d)}</span>`).join('');
+function boardPoint(e) {
+  const svg = $('board'), pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+// A tap picks the current player's piece nearest the finger (within about one square).
+// If several are close, one that can move with the selected roll wins.
+function tapBoard(e) {
+  if (busy || !G || G.phase !== 'move') return;
+  const c = E.cur(G), p = boardPoint(e);
+  const opts = E.legal(G, c, G.dice);
+  const near = [0, 1, 2, 3].filter(i => G.P[c][i].s !== 56 && POS[c][i])
+    .map(i => ({ i, d: Math.hypot(POS[c][i][0] - p.x, POS[c][i][1] - p.y) }))
+    .filter(o => o.d < 1.15).sort((a, b) => a.d - b.d);
+  if (!near.length) return;
+  const can = (i, k) => opts.some(o => o.dk === k && (o.i === i || o.j === i));
+  let pick = near.find(o => can(o.i, sel));
+  if (!pick) {
+    // selected roll doesn't fit this piece: if only one roll value fits it, use that roll
+    const i = near[0].i, vals = [...new Set(opts.filter(o => o.i === i || o.j === i).map(o => o.d))];
+    if (vals.length === 1) { sel = G.dice.indexOf(vals[0]); pick = near[0]; }
+  }
+  tapPiece(c, pick ? pick.i : near[0].i);
 }
 function tapPiece(c, i) {
   if (busy || !G || G.phase !== 'move' || c !== E.cur(G)) return;
   const opts = E.legal(G, c, G.dice);
-  const pr = G.P[c][i].pr;
   const m = opts.find(o => o.dk === sel && (o.i === i || o.j === i));
-  if (!m) { say(t('invalid'), true); AU.sfx('invalid'); speak('v_invalid'); return; }
+  if (!m) { say(t('invalid'), true, c); AU.sfx('invalid'); speak('v_invalid'); return; }
   const from = G.P[c][i].s, prevTurn = G.turn;
   const r = E.move(G, m); G = r.g; const ev = r.ev;
   AU.sfx('move', m.k === 'exit' ? 1 : m.to - from);
@@ -295,7 +333,7 @@ function tapPiece(c, i) {
   if (ev.broke) notes.push(t('broke'));
   if (ev.home) notes.push(t('home'));
   if (ev.finished !== null) notes.push(t('fin', { n: pname(ev.finished), p: T[L].place[G.ranks.indexOf(ev.finished)] }));
-  if (ev.penalty) say(t('penalty'), true); else if (notes.length) say(notes.join(' · '));
+  if (ev.penalty) say(t('penalty'), true, c); else if (notes.length) say(notes.join(' · '), false, c);
   sel = 0; render(); save();
   if (G.over) setTimeout(showOver, 700);
 }
@@ -340,7 +378,7 @@ function startGame() {
 }
 function enterGame() {
   $('setup').classList.add('hide'); $('game').classList.remove('hide'); $('bMenu').classList.remove('hide');
-  $('msg').className = ''; render(); save(); announceTurn();
+  MSG = null; CANCEL = null; render(); save(); announceTurn();
 }
 function openRules() {
   $('rTitle').textContent = t('rules');
@@ -363,14 +401,17 @@ $('bRules').onclick = openRules;
 $('rClose').onclick = () => $('mRules').classList.remove('open');
 $('mRules').onclick = e => { if (e.target.id === 'mRules') $('mRules').classList.remove('open'); };
 $('oNew').onclick = () => { $('mOver').classList.remove('open'); G = null; store.set('deshiLudu.v1', { L }); $('bMenu').click(); };
-$('roll').onclick = doRoll;
-$('dice').onclick = e => { const b = e.target.closest('.die[data-k]'); if (b && G && G.phase === 'move') { sel = +b.dataset.k; render(); } };
-$('board').addEventListener('click', e => { const g = e.target.closest('.pc'); if (g) tapPiece(+g.dataset.c, +g.dataset.i); });
+$('game').addEventListener('click', e => {
+  if (e.target.closest('.rollb')) { doRoll(); return; }
+  const b = e.target.closest('.die[data-k]');
+  if (b && G && G.phase === 'move' && !busy) { sel = +b.dataset.k; renderPads(); }
+});
+$('board').addEventListener('click', tapBoard);
 const closeModals = () => { let any = false; document.querySelectorAll('.modal.open').forEach(m => { if (m.id !== 'mOver') { m.classList.remove('open'); any = true; } }); return any; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
 // audio needs a first tap to start
 document.addEventListener('pointerdown', () => AU.init(), { capture: true });
-document.addEventListener('click', e => { if (e.target.closest('button:not(#roll)')) AU.sfx('click'); }, { capture: true });
+document.addEventListener('click', e => { if (e.target.closest('button:not(.rollb)')) AU.sfx('click'); }, { capture: true });
 [['tMusic', 'music'], ['tSfx', 'sfx'], ['tVoice', 'voice']].forEach(([id, k]) => { $(id).checked = AU.get(k); $(id).onchange = e => AU.set(k, e.target.checked); });
 $('bSound').onclick = () => $('mSound').classList.add('open');
 $('sClose').onclick = () => $('mSound').classList.remove('open');
