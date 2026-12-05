@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Deshi Ludu</title>
+<meta name="theme-color" content="#0b5d43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deshi Ludu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: playful courtyard game night, loud and warm
@@ -11,8 +18,9 @@
    PICTURE: the board itself, full width, tokens as glossy wooden pieces
    COLOUR+TYPE: Bangladesh green cloth, cream board, classic red/green/yellow/blue; Galada + Hind Siliguri
    LAYOUT: title strip, turn banner, board, dice tray; setup is one calm column */
-:root{color-scheme:light dark;--bg:light-dark(#0b5d43,#062b20);--cloth2:light-dark(#0e6b4e,#08382a);--board:light-dark(#fbf3df,#efe3c4);--ink:#fff;--dark:#2a1d10;--line:#8a7350;
+:root{color-scheme:light dark;--bg:#0b5d43;--cloth2:#0e6b4e;--board:#fbf3df;--ink:#fff;--dark:#2a1d10;--line:#8a7350;
 --c0:#d8332a;--c1:#1f9d55;--c2:#f0b400;--c3:#2a6fdb;--accent:#ffd34d}
+@media (prefers-color-scheme:dark){:root{--bg:#062b20;--cloth2:#08382a;--board:#efe3c4}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(circle at 50% 20%,var(--cloth2),var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
@@ -48,7 +56,7 @@ h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0
 .pads.top .pad{transform:rotate(180deg)}
 .pad{--pc:#888;--pt:#fff;border-radius:16px;padding:8px;background:#00000038;border:2px solid #ffffff1f;opacity:.5;display:grid;gap:6px;min-height:118px;align-content:start;transition:opacity .2s,box-shadow .2s}
 .pad.off{visibility:hidden}
-.pad.on{opacity:1;border-color:var(--pc);background:color-mix(in srgb,var(--pc) 26%,#0000004d);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 45%,transparent),0 8px 20px #0005}
+.pad.on{opacity:1;border-color:var(--pc);background:#0000004d;background:color-mix(in srgb,var(--pc) 26%,#0000004d);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 45%,transparent),0 8px 20px #0005}
 .pname{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;line-height:1.2}
 .pname .dot{width:16px;height:16px;flex:none}
 .pname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -457,8 +465,13 @@ $('game').addEventListener('click', e => {
 $('board').addEventListener('click', tapBoard);
 const closeModals = () => { let any = false; document.querySelectorAll('.modal.open').forEach(m => { if (m.id !== 'mOver') { m.classList.remove('open'); any = true; } }); return any; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
-// audio needs a first tap to start
-document.addEventListener('pointerdown', () => AU.init(), { capture: true });
+// audio needs a first tap to start (iPhone Safari unlocks sound only inside a touch or click)
+['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => AU.init(), { capture: true }));
+// installable web app (iPhone "Add to Home Screen"): work offline after the first visit
+try {
+  const native = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+  if (!native && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+} catch (e) {}
 document.addEventListener('click', e => { if (e.target.closest('button:not(.rollb)')) AU.sfx('click'); }, { capture: true });
 [['tMusic', 'music'], ['tSfx', 'sfx'], ['tVoice', 'voice']].forEach(([id, k]) => { $(id).checked = AU.get(k); $(id).onchange = e => AU.set(k, e.target.checked); });
 ['tTeam1', 'tTeam2'].forEach(id => $(id).onchange = e => { teamPref = e.target.checked; store.set('deshiLudu.team', teamPref); renderSetup(); });
