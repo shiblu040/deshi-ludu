@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Deshi Ludu</title>
+<meta name="theme-color" content="#0b5d43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deshi Ludu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: playful courtyard game night, loud and warm
+   IDEA: a hand-painted wooden ludu board on a green cloth
+   PICTURE: the board itself, full width, tokens as glossy wooden pieces
+   COLOUR+TYPE: Bangladesh green cloth, cream board, classic red/green/yellow/blue; Galada + Hind Siliguri
+   LAYOUT: title strip, turn banner, board, dice tray; setup is one calm column */
+:root{color-scheme:light dark;--bg:#0b5d43;--cloth2:#0e6b4e;--board:#fbf3df;--ink:#fff;--dark:#2a1d10;--line:#8a7350;
+--c0:#d8332a;--c1:#1f9d55;--c2:#f0b400;--c3:#2a6fdb;--accent:#ffd34d}
+@media (prefers-color-scheme:dark){:root{--bg:#062b20;--cloth2:#08382a;--board:#efe3c4}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 50% 20%,var(--cloth2),var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button,select,input{font:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left)) 28px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+h1{font:400 34px/1.05 Galada,"Hind Siliguri",serif;margin:0;flex:1;letter-spacing:.5px}
+h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0}
+.ib{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #ffffff55;background:#ffffff14;color:#fff;cursor:pointer;font-weight:600}
+.ib:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--board);color:var(--dark);border-radius:18px;padding:18px;box-shadow:0 10px 30px #0006,inset 0 0 0 2px #fff8}
+.card h2{margin:0 0 10px;font-size:18px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.seg button{min-height:46px;border-radius:12px;border:2px solid #d9c9a3;background:#fff;color:var(--dark);font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--dark);border-color:var(--dark);color:#fff}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr) 120px;gap:8px;align-items:center;margin-bottom:8px}
+.dot{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 -3px 0 #0004,0 0 0 2px #fff}
+.prow input,.prow select{min-height:46px;border-radius:12px;border:2px solid #d9c9a3;padding:0 10px;font-size:16px;background:#fff;color:var(--dark);width:100%}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--c0);color:#fff;font-weight:700;font-size:19px;cursor:pointer;box-shadow:0 5px 0 #8e1d17;margin-top:12px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8e1d17}
+.btn.alt{background:var(--dark);box-shadow:0 5px 0 #000}
+.err{color:#b3261e;font-weight:600;min-height:1.5em;margin:4px 0 0}
+.boardbox{position:relative;width:min(100%,calc(100dvh - 330px));min-width:min(100%,300px);margin:0 auto;aspect-ratio:1;background:var(--board);border-radius:14px;padding:6px;box-shadow:0 14px 34px #0007,0 0 0 5px #6b4a22,0 0 0 8px #3d2a12}
+#board{width:100%;height:100%;display:block}
+.pc{cursor:pointer;transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
+.pc .ring{display:none}
+.pc.dbl .ring{display:block}
+.pc.act .body{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.72}}
+/* one pad per player, at that player's side of the board; the far side is turned to face them */
+#game{min-height:calc(100dvh - 80px);display:flex;flex-direction:column;justify-content:center}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.pads.top .pad{transform:rotate(180deg)}
+.pad{--pc:#888;--pt:#fff;border-radius:16px;padding:8px;background:#00000038;border:2px solid #ffffff1f;opacity:.5;display:grid;gap:6px;min-height:118px;align-content:start;transition:opacity .2s,box-shadow .2s}
+.pad.off{visibility:hidden}
+.pad.on{opacity:1;border-color:var(--pc);background:#0000004d;background:color-mix(in srgb,var(--pc) 26%,#0000004d);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 45%,transparent),0 8px 20px #0005}
+.pname{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;line-height:1.2}
+.pname .dot{width:16px;height:16px;flex:none}
+.pname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdice{display:flex;gap:6px;flex-wrap:wrap;min-height:44px}
+.die{width:44px;height:44px;border-radius:10px;border:0;background:#fff;box-shadow:0 3px 0 #b9a77e;cursor:pointer;padding:5px;flex:none}
+.die[aria-pressed=true]{outline:4px solid var(--accent);transform:translateY(-2px)}
+.die.used{opacity:.45}
+.die svg{width:100%;height:100%}
+.rollb{min-height:52px;border:0;border-radius:14px;background:var(--pc);color:var(--pt);font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #0006}
+.rollb:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.rollb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pmsg{font-size:14px;font-weight:600;line-height:1.3;min-height:1.3em}
+.pmsg.bad{background:#ffe1dc;color:#8e1d17;border-radius:8px;padding:4px 8px}
+.pmsg.good{background:#fff;color:var(--dark);border-radius:8px;padding:4px 8px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.open{display:flex}
+.modal .card{max-width:520px;width:100%;max-height:86vh;overflow:auto}
+.modal ul{padding-inline-start:20px;margin:0}
+.modal li{margin-bottom:8px}
+.rank{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:8px 0;border-bottom:1px dashed #cbb88d}
+.hide{display:none!important}
+.ib.sq{padding:0;width:44px;display:grid;place-items:center}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px dashed #cbb88d;font-weight:700;font-size:18px;cursor:pointer}
+.tog input{position:absolute;opacity:0;pointer-events:none}
+.tog i{flex:none;width:58px;height:32px;border-radius:16px;background:#cbb88d;position:relative;transition:.2s}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:.2s}
+.tog input:checked+i{background:var(--c1)}
+.tog input:checked+i::after{left:29px}
+.tog input:focus-visible+i{outline:3px solid var(--dark);outline-offset:2px}
+.note{font-size:14px;opacity:.75;margin:10px 0 0}
+.tog small{display:block;font-weight:500;font-size:13px;opacity:.75;line-height:1.35;margin-top:2px}
+.tog.dis{opacity:.45}
+.tog.setup{margin:-6px 0 12px;border-bottom:0;background:#fff;border:2px solid #d9c9a3;border-radius:12px;padding:8px 10px}
+.prow.t{grid-template-columns:28px minmax(0,1fr) 104px 52px}
+.tb{font-size:13px;font-weight:700;text-align:center;border-radius:999px;padding:3px 0;color:#fff;background:var(--dark)}
+.tb.t1{background:#7a3b10}.tb.t2{background:#174a78}
+.ptag{font-size:12px;font-weight:700;border-radius:999px;padding:1px 7px;background:#ffffff26;white-space:nowrap}
+.pshare{font-size:12px;font-weight:700;color:var(--dark);background:var(--accent);border-radius:999px;padding:2px 8px;justify-self:start}
+.rolling{animation:shake .4s}
+@keyframes shake{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.pc,.pc.act .body,.rolling{transition:none;animation:none}}
+@media(max-width:400px){h1{font-size:28px}.die{width:40px;height:40px}.prow{grid-template-columns:24px minmax(0,1fr) 100px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="ttl">দেশি লুডু<small id="tag"></small></h1>
+    <button class="ib sq" id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ib" id="bRules"></button>
+    <button class="ib hide" id="bMenu"></button>
+  </header>
+
+  <section id="setup" class="card">
+    <h2 id="lLang"></h2>
+    <div class="seg" id="langSeg">
+      <button data-l="en">English</button><button data-l="bn">বাংলা</button><button data-l="nk">নোয়াখালী</button>
+    </div>
+    <h2 id="lPlayers"></h2>
+    <div class="seg" id="numSeg"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+    <label class="tog setup" id="teamRow1"><span><b class="lTeam"></b><small class="lTeamNote"></small></span><input type="checkbox" id="tTeam1"><i></i></label>
+    <div id="prows"></div>
+    <p class="err" id="err"></p>
+    <button class="btn" id="bStart"></button>
+    <button class="btn alt hide" id="bResume"></button>
+  </section>
+
+  <section id="game" class="hide">
+    <div class="pads top"><div class="pad" id="pad0"></div><div class="pad" id="pad1"></div></div>
+    <div class="boardbox"><svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg></div>
+    <div class="pads bot"><div class="pad" id="pad3"></div><div class="pad" id="pad2"></div></div>
+  </section>
+</div>
+
+<div class="modal" id="mRules"><div class="card"><h2 id="rTitle"></h2><ul id="rList"></ul><button class="btn alt" id="rClose"></button></div></div>
+<div class="modal" id="mSound"><div class="card"><h2 id="sTitle"></h2>
+  <label class="tog"><span id="sMusic"></span><input type="checkbox" id="tMusic"><i></i></label>
+  <label class="tog"><span id="sSfx"></span><input type="checkbox" id="tSfx"><i></i></label>
+  <label class="tog"><span id="sVoice"></span><input type="checkbox" id="tVoice"><i></i></label>
+  <label class="tog" id="teamRow2"><span><b class="lTeam"></b><small class="lTeamNote"></small></span><input type="checkbox" id="tTeam2"><i></i></label>
+  <p class="note" id="sNote"></p>
+  <button class="btn alt" id="sClose"></button></div></div>
+<div class="modal" id="mOver"><div class="card"><h2 id="oTitle"></h2><div id="oList"></div><button class="btn" id="oNew"></button></div></div>
+
+<script src="capacitor.js"></script>
+<script src="plugins/tts.js"></script>
+<script src="plugins/app.js"></script>
+<script src="engine.js"></script>
+<script src="audio.js"></script>
+<script src="watermark.js"></script>
+<script>
+{
+const T = {
+ en:{tag:'Custom-rules pass & play',lang:'Language',players:'Players',name:'Player',start:'Start game',resume:'Resume saved game',rules:'Rules',menu:'Menu',
+  roll:'Roll',rollAgain:'Six! Roll again',turn:"{n}'s turn",pick:'Pick a roll, tap a piece',rollHint:'Tap Roll. All rolls are collected first, then you move.',
+  triple:'Triple 6 cancelled — roll again',needSix:'Roll cancelled: a 6 is needed to open a piece',wall:'Roll cancelled: opponent Double wall',exact:'Roll cancelled: exact roll needed to enter home',odd:'Roll cancelled: a Double moves only with 2, 4 or 6',noMove:'Roll cancelled: no valid move for all rolls',
+  invalid:'That move is not allowed with this roll',penalty:'Must Kata missed! Penalty — your piece was cut',cap:'Cut! No bonus roll',formed:'Double formed',broke:'Double split on the stoppage',home:'A piece reached home',
+  fin:'{n} finished — place {p}',over:'Game over',sound:'Settings',music:'Music',sfx:'Sound effects',voice:'Voice announcements',sNote:'Voice uses your phone’s text-to-speech. For Bangla, install the Bangla voice in Google Text-to-speech settings.',
+  v_six:'Six! Roll again',v_turn:'{n}, your turn',v_triple:'Three sixes! Cancelled, roll again',v_cap:'Cut! Sent back home',v_penalty:'Must Kata missed! Your piece is cut. Weren’t you watching?',v_home:'Home!',v_formed:'Double!',v_broke:'Double broken',v_invalid:'Not allowed',v_over:'Game over! {n} wins',newGame:'New game',dupe:'Each player needs a different colour',close:'Got it',
+  teamUp:'Team Up (2 vs 2)',teamNote:'Needs 4 players. Partners sit diagonally: Red + Yellow vs Green + Blue. Applies to new games.',team:'Team {n}',
+  shareOn:'All your pieces are out — your rolls can now move your partner’s pieces too',v_share:'You can now move your partner’s pieces too',share:'Can move partner',
+  pickTeam:'Pick a roll, tap your or partner’s piece',partnerPenalty:'Must Kata missed! Penalty — your partner’s piece was cut',v_partnerPenalty:'Must Kata missed! Your partner’s piece is cut. Weren’t you watching?',
+  teamWin:'Team {n} wins!',
+  teamRule:'Team Up (4 players): partners sit diagonally, Red + Yellow vs Green + Blue. Once all 4 of your pieces are out of the yard, your rolls can also move your partner’s pieces. Partners never cut each other or make a Double together, and a partner’s Double is not a wall. Must Kata counts only against the other team. A team wins when all 8 of its pieces are home.',
+  colors:['Red','Green','Yellow','Blue'],place:['1st','2nd','3rd','4th'],
+  rulesList:['Roll first, move after: 6 gives another roll; all rolls are collected, then used one by one (on one piece or several).','Every roll must be usable. If not, the whole set is cancelled and the turn passes.','Three 6s in a row are cancelled, but you roll again.','No bonus rolls — not for cutting, reaching home, or a penalty.','Must Kata: if you can cut an opponent and you don’t, the piece that could have cut goes back to its yard. There are no hints.','Two of your pieces on a normal square make a Double (not on stoppages). A Double moves only with 2, 4 or 6 at half the count (6 = 3 squares) and cannot move in the same set it was formed.','A Double splits when it lands on a stoppage. An opponent’s Double is a wall for single pieces: land on it exactly, pass next turn. Only a Double can cut a Double.','Last 5 squares: no cutting, no Double rules. Enter home with the exact roll.','A 6 brings a piece out onto its start square.']},
+ bn:{tag:'নিজস্ব নিয়মে পাস-অ্যান্ড-প্লে',lang:'ভাষা',players:'খেলোয়াড়',name:'খেলোয়াড়',start:'খেলা শুরু',resume:'আগের খেলা চালু করুন',rules:'নিয়ম',menu:'মেনু',
+  roll:'দান মারুন',rollAgain:'ছক্কা! আবার মারুন',turn:'{n}-এর পালা',pick:'দান বাছুন, গুটিতে চাপ দিন',rollHint:'দান মারুন। আগে সব দান জমা হবে, তারপর চালবেন।',
+  triple:'পরপর তিন ৬ বাতিল, আবার দান',needSix:'দান বাতিল: গুটি খুলতে ৬ লাগবে',wall:'দান বাতিল: সামনে প্রতিপক্ষের ডাবলের দেয়াল',exact:'দান বাতিল: ঘরে ঢুকতে ঠিক দান লাগবে',odd:'দান বাতিল: ডাবল শুধু ২, ৪, ৬ দিয়ে চলে',noMove:'দান বাতিল: সব দান চালার মতো চাল নেই',
+  invalid:'এই দান দিয়ে এই চাল হবে না',penalty:'মাস্ট কাটা মিস! পেনাল্টি কার্যকর — আপনার গুটি কাটা গেল',cap:'কাটা! কোনো বোনাস দান নেই',formed:'ডাবল তৈরি হলো',broke:'স্টপেজে ডাবল ভেঙে গেল',home:'গুটি ঘরে ঢুকেছে',
+  fin:'{n} শেষ করেছে — {p}',over:'খেলা শেষ',sound:'সেটিংস',music:'মিউজিক',sfx:'সাউন্ড ইফেক্ট',voice:'কণ্ঠে ঘোষণা',sNote:'কণ্ঠ আপনার ফোনের টেক্সট-টু-স্পিচ দিয়ে চলে। বাংলার জন্য Google Text-to-speech সেটিংসে বাংলা ভয়েস ইনস্টল করুন।',
+  v_six:'ছক্কা উঠেছে! আবার মারুন',v_turn:'{n}, আপনার পালা',v_triple:'পরপর তিন ছক্কা বাতিল, আবার মারুন',v_cap:'কেটে দিয়েছে! ঘরে ফেরত',v_penalty:'মাস্ট কাটা মিস! আপনার গুটি কাটা গেল, খেয়াল করেননি?',v_home:'গুটি ঘরে ঢুকেছে!',v_formed:'ডাবল হয়েছে!',v_broke:'ডাবল ভেঙে গেছে',v_invalid:'এই চাল হবে না',v_over:'খেলা শেষ! {n} জিতেছে',newGame:'নতুন খেলা',dupe:'প্রত্যেকের আলাদা রঙ লাগবে',close:'বুঝেছি',
+  teamUp:'টিম আপ (২ বনাম ২)',teamNote:'শুধু ৪ জন খেললে চালু হবে। পার্টনার কোনাকুনি বসবে: লাল + হলুদ বনাম সবুজ + নীল। নতুন খেলায় কার্যকর।',team:'দল {n}',
+  shareOn:'আপনার সব গুটি বের হয়েছে — এখন আপনার দানে পার্টনারের গুটিও চালানো যাবে',v_share:'এখন পার্টনারের গুটিও চালাতে পারবেন',share:'পার্টনারের গুটিও চলবে',
+  pickTeam:'দান বাছুন, নিজের বা পার্টনারের গুটিতে চাপ দিন',partnerPenalty:'মাস্ট কাটা মিস! পেনাল্টি — পার্টনারের গুটি কাটা গেল',v_partnerPenalty:'মাস্ট কাটা মিস! পার্টনারের গুটি কাটা গেল, খেয়াল করেননি?',
+  teamWin:'দল {n} জিতেছে!',
+  teamRule:'টিম আপ (৪ জন): পার্টনার কোনাকুনি বসে, লাল + হলুদ বনাম সবুজ + নীল। আপনার ৪টি গুটিই ঘর থেকে বের হয়ে গেলে আপনার দানে পার্টনারের গুটিও চালানো যাবে। পার্টনার একে অপরকে কাটে না, একসাথে ডাবলও হয় না, আর পার্টনারের ডাবল দেয়াল নয়। মাস্ট কাটা শুধু প্রতিপক্ষ দলের বিরুদ্ধে। দলের ৮টি গুটিই ঘরে ঢুকলে সেই দল জিতবে।',
+  colors:['লাল','সবুজ','হলুদ','নীল'],place:['১ম','২য়','৩য়','৪র্থ'],
+  rulesList:['আগে দান, পরে চাল: ৬ উঠলে আবার মারবেন; সব দান জমা হলে একটা একটা করে চালবেন (এক গুটিতে বা আলাদা গুটিতে)।','সব দান চালার মতো বৈধ চাল থাকতে হবে, না থাকলে পুরো দান বাতিল, পরের জনের পালা।','পরপর তিন ৬ বাতিল, কিন্তু আবার মারবেন।','কোনো বোনাস দান নেই — কাটলে, ঘরে ঢুকলে বা পেনাল্টিতেও না।','মাস্ট কাটা: কাটার সুযোগ থাকলে কাটতেই হবে। না কাটলে যে গুটি কাটতে পারত সেটি ঘরে ফেরত যাবে। কোনো ইঙ্গিত দেখানো হবে না।','সাধারণ ঘরে নিজের দুই গুটি এক হলে ডাবল (স্টপেজে নয়)। ডাবল শুধু ২, ৪, ৬ দিয়ে অর্ধেক ঘর চলে (৬ = ৩ ঘর), আর যে সেটে তৈরি হলো সেই সেটে চলবে না।','ডাবল স্টপেজে বসলে ভেঙে যায়। প্রতিপক্ষের ডাবল সিঙ্গেল গুটির জন্য দেয়াল: ঠিক তার ওপর বসুন, পরের পালায় পার হন। ডাবল কাটতে ডাবল লাগে।','শেষ ৫ ঘরে কাটাকাটি বা ডাবলের নিয়ম নেই। ঘরে ঢুকতে ঠিক দান লাগবে।','৬ উঠলে একটি গুটি নিজের শুরুর ঘরে বের হয়।']},
+ nk:{tag:'আঙ্গো নিয়মে লুডু',lang:'ভাষা',players:'কয়জন খেলবো',name:'খেলুইড়া',start:'খেলা শুরু করেন',resume:'আগের খেলাডা চালান',rules:'নিয়ম',menu:'মেনু',
+  roll:'দান মারেন',rollAgain:'ছক্কা উইটছে! আবার মারেন',turn:'{n}-এর পালা',pick:'দান বাছি গুডিত টিপ দেন',rollHint:'দান মারেন। আগে হগল দান জমা অইবো, হেরপর চাইলবেন।',
+  triple:'তিনডা ছক্কা উডি গেছে, আবার মারো',needSix:'দান বাদ: ছক্কা ন উইটলে গুডি বাইর অইতো ন',wall:'দান বাদ: সামনে হেতাগো ডাবলের দেয়াল',exact:'দান বাদ: এক্কেরে ঠিক দান লাগবো',odd:'দান বাদ: ডাবল খালি ২, ৪, ৬ দি চলে',noMove:'দান বাদ: হগল দান চালানির জাগা নাই',
+  invalid:'এই দানে এই চাল চইলতো ন',penalty:'কাডা মিস কইচ্ছেন! জরিমানায় আন্নের গুডি কাডা গেছে',cap:'কাডি দিছে! বোনাস দান নাই কিন্তু',formed:'ডাবল অই গেছে',broke:'স্টপেজে ডাবল ভাঙ্গি গেছে',home:'গুডি ঘরে হান্দাই গেছে',
+  fin:'{n} খেলা শেষ কইচ্ছে — {p}',over:'খেলা খতম',sound:'সেটিংস',music:'গান-বাজনা',sfx:'খটখটি আওয়াজ',voice:'মুখে কইবো',sNote:'কথা কয় আন্নের ফোনের টেক্সট-টু-স্পিচ দি। বাংলার লাই Google Text-to-speech-এ বাংলা ভয়েস লামাই লন।',
+  v_six:'আন্নের ছক্কা উইটছে! আবার মারেন',v_turn:'{n}, আন্নের পালা',v_triple:'তিনডা ছক্কা উডি গেছে, আবার মারো',v_cap:'কাডি দিছে রে! ঘরে হাডাই দিছে',v_penalty:'আন্নের গুডি মাস্ট কাডা গেছে-গই, খেয়াল করেন ন?',v_home:'গুডি ঘরে হান্দাই গেছে!',v_formed:'ডাবল অই গেছে!',v_broke:'ডাবল ভাঙ্গি গেছে',v_invalid:'এই চাল চইলতো ন',v_over:'খেলা খতম! {n} জিতি গেছে',newGame:'আবার খেলুম',dupe:'হগলের আলাদা রং লাগবো',close:'বুইঝছি',
+  teamUp:'জুডি খেলা (২ বনাম ২)',teamNote:'চাইরজন খেইললে চালু অইবো। পার্টনার কোনাকুনি বইবো: লাল + হলুদ বনাম সবুজ + নীল। নতুন খেলায় লাইগবো।',team:'দল {n}',
+  shareOn:'আন্নের হগল গুডি বাইর অই গেছে — অন আন্নের দানে পার্টনারের গুডিও চাইলতে হাইরবেন',v_share:'অন পার্টনারের গুডিও চাইলতে হাইরবেন',share:'পার্টনারের গুডিও চইলবো',
+  pickTeam:'দান বাছি নিজের বা পার্টনারের গুডিত টিপ দেন',partnerPenalty:'কাডা মিস কইচ্ছেন! জরিমানায় পার্টনারের গুডি কাডা গেছে',v_partnerPenalty:'পার্টনারের গুডি মাস্ট কাডা গেছে-গই, খেয়াল করেন ন?',
+  teamWin:'দল {n} জিতি গেছে!',
+  teamRule:'জুডি খেলা (চাইরজন): পার্টনার কোনাকুনি বয়, লাল + হলুদ বনাম সবুজ + নীল। আন্নের চাইরডা গুডিই ঘর তুন বাইর অই গেলে আন্নের দানে পার্টনারের গুডিও চাইলতে হাইরবেন। পার্টনার এক্কেনে আরেক্কেনরে কাডে না, এক লগে ডাবলও অয় না, আর পার্টনারের ডাবল দেয়াল না। মাস্ট কাডা খালি হেতাগো দলের লাই। দলের আষ্টডা গুডিই ঘরে হান্দাইলে হেই দল জিতবো।',
+  colors:['লাল','সবুজ','হলুদ','নীল'],place:['১ম','২য়','৩য়','৪র্থ'],
+  rulesList:['আগে দান, হেরপর চাল: ৬ উইটলে আবার মারবেন; হগল দান জমা অইলে একটা একটা করি চালাইবেন।','হগল দান চালানির মতো চাল থাকন লাগবো, নইলে পুরা দান বাদ, পরের জনের পালা।','পরপর তিনডা ছক্কা বাদ, কিন্তু আবার মারন যাইবো।','কোনো বোনাস দান নাই — কাইটলেও না, ঘরে হান্দাইলেও না।','মাস্ট কাডা: কাডনের সুযোগ থাইকলে কাডন লাইগবো। ন কাইটলে যেই গুডি কাইটতে হাইরতো হেইডা ঘরে ফেরত যাইবো। কেউ দেখাই দিতো ন।','সাধারণ ঘরে নিজের দুইডা গুডি এক অইলে ডাবল (স্টপেজে না)। ডাবল খালি ২, ৪, ৬ দি অর্ধেক ঘর চলে (৬ = ৩ ঘর), আর যেই সেটে বাইনছেন হেই সেটে চইলতো ন।','ডাবল স্টপেজে বইলে ভাঙ্গি যায়। হেতাগো ডাবল সিঙ্গেল গুডির লাই দেয়াল: ঠিক উপরে বইয়েন, পরের পালায় পার অইয়েন। ডাবল কাইটতে ডাবল লাগে।','শেষ ৫ ঘরে কাডাকাডি নাই, ডাবলের নিয়মও নাই। ঘরে হান্দাইতে এক্কেরে ঠিক দান লাগবো।','ছক্কা উইটলে একটা গুডি শুরুর ঘরে বাইর অয়।']}
+};
+const BN = '০১২৩৪৫৬৭৮৯';
+let L = 'bn';
+const num = s => L === 'en' ? String(s) : String(s).replace(/\d/g, d => BN[d]);
+const t = (k, v = {}) => T[L][k].replace(/\{(\w)\}/g, (_, x) => num(v[x] ?? ''));
+const $ = id => document.getElementById(id);
+const COL = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)'];
+const HEX = ['#d8332a', '#1f9d55', '#f0b400', '#2a6fdb'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ---------- board geometry ---------- */
+const TRACK = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
+const HOMECOL = c => [1,2,3,4,5].map(k => [[k,7],[7,k],[14-k,7],[7,14-k]][c]);
+const YARD = [[0,0],[9,0],[9,9],[0,9]];
+const FIN = [[6.55,7.5],[7.5,6.55],[8.45,7.5],[7.5,8.45]];
+function cellOf(c, i, s) {
+  if (s === -1) { const [x, y] = YARD[c]; return [x + 2 + (i % 2) * 2, y + 2 + (i >> 1) * 2, 'y' + c + i]; }
+  if (s === 56) return [...FIN[c], 'f' + c];
+  if (s > 50) { const [x, y] = HOMECOL(c)[s - 51]; return [x + .5, y + .5, 'h' + c + s]; }
+  const q = E.sq(c, s), [x, y] = TRACK[q]; return [x + .5, y + .5, 't' + q];
+}
+const STAR = 'M0,-.36 L.1,-.12 .35,-.11 .16,.05 .22,.3 0,.16 -.22,.3 -.16,.05 -.35,-.11 -.1,-.12Z';
+function drawBoard() {
+  let s = '<defs><radialGradient id="gl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>';
+  YARD.forEach(([x, y], c) => {
+    s += `<rect x="${x}" y="${y}" width="6" height="6" fill="${HEX[c]}"/><rect x="${x+.8}" y="${y+.8}" width="4.4" height="4.4" rx=".5" fill="#fffaf0"/>`;
+    for (let i = 0; i < 4; i++) s += `<circle cx="${x+2+(i%2)*2}" cy="${y+2+(i>>1)*2}" r=".62" fill="${HEX[c]}" opacity=".28"/>`;
+  });
+  TRACK.forEach(([x, y], q) => {
+    const st = E.START.indexOf(q);
+    s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${st >= 0 ? HEX[st] : '#fffaf0'}" stroke="#8a7350" stroke-width=".04"/>`;
+    if (E.SAFE.has(q)) s += `<path d="${STAR}" transform="translate(${x+.5} ${y+.5})" fill="${st >= 0 ? '#fff' : '#b99a5c'}"/>`;
+  });
+  for (let c = 0; c < 4; c++) HOMECOL(c).forEach(([x, y]) => { s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${HEX[c]}" stroke="#8a7350" stroke-width=".04"/>`; });
+  [[0, '6,6 6,9 7.5,7.5'], [1, '6,6 9,6 7.5,7.5'], [2, '9,6 9,9 7.5,7.5'], [3, '6,9 9,9 7.5,7.5']].forEach(([c, p]) => s += `<polygon points="${p}" fill="${HEX[c]}" stroke="#fffaf0" stroke-width=".05"/>`);
+  s += '<g id="pcs"></g>';
+  $('board').innerHTML = s;
+  let p = '';
+  for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++)
+    p += `<g class="pc" id="p${c}${i}" data-c="${c}" data-i="${i}"><circle class="ring" r=".56" fill="none" stroke="#2a1d10" stroke-width=".1" stroke-dasharray=".18 .09"/><g class="body"><ellipse cx="0" cy=".13" rx=".42" ry=".35" fill="#0005"/><circle r=".42" fill="${HEX[c]}" stroke="#2a1d10" stroke-width=".07"/><circle r=".25" fill="none" stroke="#fff" stroke-width=".07" opacity=".85"/><circle r=".42" fill="url(#gl)"/></g></g>`;
+  $('pcs').innerHTML = p;
+}
+
+/* ---------- state ---------- */
+let G = null, sel = 0, nPlayers = 4, setupPl = [];
+let teamPref = !!store.get('deshiLudu.team');               // Team Up setting (used only for 4-player games)
+const teamLabel = c => t('team', { n: E.teamOf(c) + 1 });
+const DEFAULT_COLS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] };
+const save = () => store.set('deshiLudu.v1', { G, L });
+const pname = c => G.players.find(p => p.c === c).name;
+
+function pips(n) {
+  const P = { 1: [[50,50]], 2: [[28,28],[72,72]], 3: [[26,26],[50,50],[74,74]], 4: [[28,28],[72,28],[28,72],[72,72]], 5: [[26,26],[74,26],[50,50],[26,74],[74,74]], 6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]] }[n];
+  return `<svg viewBox="0 0 100 100">${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="${n === 6 || n === 1 ? '#c22a22' : '#2a1d10'}"/>`).join('')}</svg>`;
+}
+const speak = k => AU.voice(t(k), L);
+function announceTurn(queue) { if (G && !G.over) AU.voice(t('v_turn', { n: pname(E.cur(G)) }), L, queue); }
+let msgTimer;
+function say(txt, bad, c) {
+  MSG = { txt, bad, c: c ?? (G ? E.cur(G) : 0) };
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => { MSG = null; if (G) renderPads(); }, 3500);
+}
+
+const POS = [[], [], [], []];   // where each piece is drawn, for tap detection
+function renderPieces() {
+  const groups = {};
+  G.colors.forEach(c => G.P[c].forEach((p, i) => { const [x, y, k] = cellOf(c, i, p.s); (groups[k] = groups[k] || []).push({ c, i, x, y }); }));
+  const OFF = [[0,0]], OFF2 = [[-.22,-.22],[.22,.22],[.22,-.22],[-.22,.22],[0,0],[-.26,0],[.26,0],[0,-.26]];
+  const cur = G.over ? -1 : E.cur(G), mov = cur < 0 ? [] : E.movers(G, cur);
+  for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) $('p' + c + i).style.display = G.colors.includes(c) ? '' : 'none';
+  Object.values(groups).forEach(list => {
+    const many = list.length > 1;
+    list.forEach((o, n) => {
+      const [dx, dy] = many ? OFF2[n % 8] : OFF[0], sc = many ? .68 : 1, el = $('p' + o.c + o.i);
+      POS[o.c][o.i] = [o.x + dx, o.y + dy];
+      el.style.transform = `translate(${o.x + dx}px,${o.y + dy}px) scale(${sc})`;
+      el.classList.toggle('dbl', G.P[o.c][o.i].pr !== null);
+      el.classList.toggle('act', mov.includes(o.c) && G.phase === 'move');
+      $('pcs').appendChild(el); // later = on top
+    });
+  });
+}
+const TXT = ['#fff', '#fff', '#2a1d10', '#fff'];
+let MSG = null, CANCEL = null, rollingDie = null;
+function renderPads() {
+  const cur = G.over ? -1 : E.cur(G);
+  if (sel >= G.dice.length) sel = 0;
+  for (let c = 0; c < 4; c++) {
+    const pad = $('pad' + c), inGame = G.colors.includes(c);
+    pad.className = 'pad' + (inGame ? '' : ' off') + (c === cur ? ' on' : '');
+    if (!inGame) { pad.innerHTML = ''; continue; }
+    pad.style.setProperty('--pc', HEX[c]); pad.style.setProperty('--pt', TXT[c]);
+    const done = G.ranks.includes(c);
+    let dice = '', body = '';
+    if (c === cur) {
+      const show = rollingDie ? G.dice.concat(rollingDie) : G.dice;
+      dice = show.map((d, k) => `<button class="die${rollingDie && k === show.length - 1 ? ' rolling' : ''}" data-k="${k}" aria-label="${num(d)}" aria-pressed="${G.phase === 'move' && k === sel}">${pips(d)}</button>`).join('');
+      body = G.phase === 'roll'
+        ? `<button class="rollb" data-roll="${c}">${esc(G.dice.length ? t('rollAgain') : t('roll'))}</button>`
+        : `<div class="pmsg">${esc(t(E.canShare(G, c) ? 'pickTeam' : 'pick'))}</div>`;
+    } else if (CANCEL && CANCEL.c === c) {
+      dice = CANCEL.dice.map(d => `<span class="die used">${pips(d)}</span>`).join('');
+    }
+    const m = MSG && MSG.c === c ? `<div class="pmsg ${MSG.bad ? 'bad' : 'good'}" role="status">${esc(MSG.txt)}</div>` : '';
+    const place = done && (!G.team || G.over) ? ' · ' + esc(T[L].place[G.team ? (G.ranks.indexOf(c) < 2 ? 0 : 1) : G.ranks.indexOf(c)]) : '';
+    const tag = G.team ? `<span class="ptag">${esc(teamLabel(c))}</span>` : '';
+    const share = G.team && !G.over && E.canShare(G, c) ? `<span class="pshare">${esc(t('share'))}</span>` : '';
+    pad.innerHTML = `<div class="pname"><i class="dot" style="background:${HEX[c]}"></i><b>${esc(pname(c))}</b>${tag}${place}</div>${share}<div class="pdice">${dice}</div>${m}${body}`;
+  }
+}
+function render() {
+  if (!G) return;
+  renderPads();
+  renderPieces();
+}
+
+/* ---------- actions ---------- */
+function rand6() { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + (a[0] % 6); } catch (e) { return 1 + Math.floor(Math.random() * 6); } }
+let busy = false;
+function doRoll() {
+  if (busy || !G || G.phase !== 'roll') return;
+  busy = true; AU.sfx('roll');
+  const d = rand6();
+  CANCEL = null; MSG = null; rollingDie = d; renderPads();
+  setTimeout(() => {
+    rollingDie = null;
+    const prev = E.cur(G), r = E.roll(G, d); G = r.g;
+    if (r.ev.type === 'triple') { say(t('triple'), true, prev); AU.sfx('triple'); speak('v_triple'); }
+    else if (r.ev.type === 'cancel') { CANCEL = { c: prev, dice: r.ev.dice }; say(t(r.ev.reason), true, prev); AU.sfx('cancel'); AU.voice(t(r.ev.reason), L); announceTurn(true); }
+    else if (r.ev.type === 'six') { AU.sfx('six'); speak('v_six'); }
+    sel = 0; busy = false; render(); save();
+  }, 420);
+}
+function boardPoint(e) {
+  const svg = $('board'), pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+// A tap picks the current player's piece nearest the finger (within about one square).
+// If several are close, one that can move with the selected roll wins.
+function tapBoard(e) {
+  if (busy || !G || G.phase !== 'move') return;
+  const cur = E.cur(G), p = boardPoint(e);
+  const opts = E.legal(G, cur, G.dice);
+  const near = E.movers(G, cur).flatMap(pc => [0, 1, 2, 3].filter(i => G.P[pc][i].s !== 56 && POS[pc][i])
+    .map(i => ({ c: pc, i, d: Math.hypot(POS[pc][i][0] - p.x, POS[pc][i][1] - p.y) })))
+    .filter(o => o.d < 1.15).sort((a, b) => a.d - b.d);
+  if (!near.length) return;
+  const fits = (o, x) => o.c === x.c && (o.i === x.i || o.j === x.i);
+  let pick = near.find(x => opts.some(o => o.dk === sel && fits(o, x)));
+  if (!pick) {
+    // selected roll doesn't fit this piece: if only one roll value fits it, use that roll
+    const vals = [...new Set(opts.filter(o => fits(o, near[0])).map(o => o.d))];
+    if (vals.length === 1) { sel = G.dice.indexOf(vals[0]); pick = near[0]; }
+  }
+  pick = pick || near[0];
+  tapPiece(pick.c, pick.i);
+}
+// c = colour of the tapped piece (your own, or your partner's in Team Up)
+function tapPiece(c, i) {
+  if (busy || !G || G.phase !== 'move') return;
+  const cur = E.cur(G);
+  if (!E.movers(G, cur).includes(c)) return;
+  const opts = E.legal(G, cur, G.dice);
+  const m = opts.find(o => o.dk === sel && o.c === c && (o.i === i || o.j === i));
+  if (!m) { say(t('invalid'), true, cur); AU.sfx('invalid'); speak('v_invalid'); return; }
+  const from = G.P[c][i].s, prevTurn = G.turn;
+  const r = E.move(G, m); G = r.g; const ev = r.ev;
+  const partnerPen = ev.penalty && ev.penaltyColor !== cur;
+  AU.sfx('move', m.k === 'exit' ? 1 : m.to - from);
+  setTimeout(() => {
+    if (ev.penalty) { AU.sfx('mustkata'); speak(partnerPen ? 'v_partnerPenalty' : 'v_penalty'); }
+    else if (ev.teamWin !== null) { AU.sfx('finish'); }
+    else if (ev.finished !== null) { AU.sfx('finish'); AU.voice(t('fin', { n: pname(ev.finished), p: T[L].place[G.ranks.indexOf(ev.finished)] }), L); }
+    else if (ev.cap) { AU.sfx('capture'); speak('v_cap'); }
+    else if (ev.home) { AU.sfx('home'); speak('v_home'); }
+    else if (ev.formed) { AU.sfx('formed'); speak('v_formed'); }
+    else if (ev.broke) { AU.sfx('broke'); speak('v_broke'); }
+    if (ev.shareOn && !G.over) AU.voice(t('v_share'), L, true);
+    if (G.over) { AU.sfx('gameover'); AU.voice(G.team ? t('teamWin', { n: G.winTeam + 1 }) : t('v_over', { n: pname(G.ranks[0]) }), L, true); }
+    else if (G.turn !== prevTurn || G.phase === 'roll') announceTurn(!!(ev.penalty || ev.cap || ev.home || ev.formed || ev.broke || ev.finished !== null));
+  }, 260);
+  const notes = [];
+  if (ev.cap) notes.push(t('cap'));
+  if (ev.formed) notes.push(t('formed'));
+  if (ev.broke) notes.push(t('broke'));
+  if (ev.home) notes.push(t('home'));
+  if (ev.finished !== null) notes.push(t('fin', { n: pname(ev.finished), p: T[L].place[G.ranks.indexOf(ev.finished)] }));
+  if (ev.shareOn) notes.push(t('shareOn'));
+  if (ev.teamWin !== null) notes.push(t('teamWin', { n: ev.teamWin + 1 }));
+  if (ev.penalty) say(t(partnerPen ? 'partnerPenalty' : 'penalty'), true, cur); else if (notes.length) say(notes.join(' · '), false, cur);
+  sel = 0; render(); save();
+  if (G.over) setTimeout(showOver, 700);
+}
+function showOver() {
+  $('oTitle').textContent = G.team ? t('teamWin', { n: G.winTeam + 1 }) : t('over');
+  if (G.team) {
+    const teams = [G.ranks.slice(0, 2), G.ranks.slice(2)];
+    $('oList').innerHTML = teams.map((cs, k) => `<div class="rank">${cs.map(c => `<i class="dot" style="background:${COL[c]}"></i>`).join('')}${esc(T[L].place[k])} · ${esc(teamLabel(cs[0]))}: ${esc(cs.map(pname).join(' + '))}</div>`).join('');
+    $('oNew').textContent = t('newGame'); $('mOver').classList.add('open'); return;
+  }
+  $('oList').innerHTML = G.ranks.map((c, k) => `<div class="rank"><i class="dot" style="background:${COL[c]}"></i>${esc(T[L].place[k])} · ${esc(pname(c))}</div>`).join('');
+  $('oNew').textContent = t('newGame');
+  $('mOver').classList.add('open');
+}
+
+/* ---------- setup ---------- */
+function renderSetup() {
+  document.documentElement.lang = L === 'en' ? 'en' : 'bn';
+  $('ttl').firstChild.textContent = L === 'en' ? 'Deshi Ludu ' : 'দেশি লুডু ';
+  $('tag').textContent = t('tag');
+  $('lLang').textContent = t('lang'); $('lPlayers').textContent = t('players');
+  $('bStart').textContent = t('start'); $('bResume').textContent = t('resume');
+  $('bRules').textContent = t('rules'); $('bMenu').textContent = t('menu');
+  document.querySelectorAll('.lTeam').forEach(x => x.textContent = t('teamUp'));
+  document.querySelectorAll('.lTeamNote').forEach(x => x.textContent = t('teamNote'));
+  $('tTeam1').checked = $('tTeam2').checked = teamPref;
+  $('teamRow1').classList.toggle('dis', nPlayers !== 4);
+  $('sTitle').textContent = t('sound'); $('sMusic').textContent = t('music'); $('sSfx').textContent = t('sfx'); $('sVoice').textContent = t('voice'); $('sNote').textContent = t('sNote'); $('sClose').textContent = t('close');
+  document.querySelectorAll('#langSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L));
+  document.querySelectorAll('#numSeg button').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.n === nPlayers); b.textContent = num(b.dataset.n); });
+  const tm = teamPref && nPlayers === 4;
+  $('prows').innerHTML = setupPl.map((p, k) => `<div class="prow${tm ? ' t' : ''}"><i class="dot" style="background:${COL[p.c]}"></i><input id="pn${k}" value="${esc(p.name)}" maxlength="14" aria-label="${esc(t('name'))} ${k + 1}"><select id="pc${k}" aria-label="colour">${T[L].colors.map((n, c) => `<option value="${c}"${c === p.c ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${tm ? `<span class="tb t${E.teamOf(p.c) + 1}">${esc(teamLabel(p.c))}</span>` : ''}</div>`).join('');
+  setupPl.forEach((p, k) => {
+    $('pn' + k).oninput = e => p.name = e.target.value;
+    $('pc' + k).onchange = e => { p.c = +e.target.value; renderSetup(); };
+  });
+  const saved = store.get('deshiLudu.v1');
+  $('bResume').classList.toggle('hide', !(saved && saved.G && !saved.G.over));
+  $('err').textContent = '';
+  if (G) render();
+}
+function setN(n) {
+  nPlayers = n;
+  setupPl = DEFAULT_COLS[n].map((c, k) => ({ c, name: (setupPl[k] && setupPl[k].name) || `${t('name')} ${num(k + 1)}` }));
+  renderSetup();
+}
+function startGame() {
+  const cs = setupPl.map(p => p.c);
+  if (new Set(cs).size !== cs.length) { $('err').textContent = t('dupe'); return; }
+  G = E.newGame(setupPl.map((p, k) => ({ c: p.c, name: (p.name || '').trim() || `${t('name')} ${num(k + 1)}` })), { team: teamPref && setupPl.length === 4 });
+  enterGame();
+}
+function enterGame() {
+  $('setup').classList.add('hide'); $('game').classList.remove('hide'); $('bMenu').classList.remove('hide');
+  MSG = null; CANCEL = null; render(); save(); announceTurn();
+}
+function openRules() {
+  $('rTitle').textContent = t('rules');
+  $('rList').innerHTML = T[L].rulesList.concat(t('teamRule')).map(x => `<li>${esc(x)}</li>`).join('');
+  $('rClose').textContent = t('close');
+  $('mRules').classList.add('open');
+}
+
+/* ---------- wire up ---------- */
+drawBoard();
+const saved = store.get('deshiLudu.v1');
+if (saved && saved.L) L = saved.L;
+setN(4);
+$('langSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; L = b.dataset.l; setupPl.forEach((p, k) => { if (/^(Player|খেলোয়াড়|খেলুইড়া) /.test(p.name)) p.name = `${t('name')} ${num(k + 1)}`; }); renderSetup(); save(); };
+$('numSeg').onclick = e => { const b = e.target.closest('button'); if (b) setN(+b.dataset.n); };
+$('bStart').onclick = startGame;
+$('bResume').onclick = () => { const s = store.get('deshiLudu.v1'); if (s && s.G) { G = s.G; enterGame(); } };
+$('bMenu').onclick = () => { $('game').classList.add('hide'); $('setup').classList.remove('hide'); $('bMenu').classList.add('hide'); renderSetup(); };
+$('bRules').onclick = openRules;
+$('rClose').onclick = () => $('mRules').classList.remove('open');
+$('mRules').onclick = e => { if (e.target.id === 'mRules') $('mRules').classList.remove('open'); };
+$('oNew').onclick = () => { $('mOver').classList.remove('open'); G = null; store.set('deshiLudu.v1', { L }); $('bMenu').click(); };
+$('game').addEventListener('click', e => {
+  if (e.target.closest('.rollb')) { doRoll(); return; }
+  const b = e.target.closest('.die[data-k]');
+  if (b && G && G.phase === 'move' && !busy) { sel = +b.dataset.k; renderPads(); }
+});
+$('board').addEventListener('click', tapBoard);
+const closeModals = () => { let any = false; document.querySelectorAll('.modal.open').forEach(m => { if (m.id !== 'mOver') { m.classList.remove('open'); any = true; } }); return any; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+// audio needs a first tap to start (iPhone Safari unlocks sound only inside a touch or click)
+['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => AU.init(), { capture: true }));
+// installable web app (iPhone "Add to Home Screen"): work offline after the first visit
+try {
+  const native = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+  if (!native && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+} catch (e) {}
+document.addEventListener('click', e => { if (e.target.closest('button:not(.rollb)')) AU.sfx('click'); }, { capture: true });
+[['tMusic', 'music'], ['tSfx', 'sfx'], ['tVoice', 'voice']].forEach(([id, k]) => { $(id).checked = AU.get(k); $(id).onchange = e => AU.set(k, e.target.checked); });
+['tTeam1', 'tTeam2'].forEach(id => $(id).onchange = e => { teamPref = e.target.checked; store.set('deshiLudu.team', teamPref); renderSetup(); });
+$('bSound').onclick = () => $('mSound').classList.add('open');
+$('sClose').onclick = () => $('mSound').classList.remove('open');
+$('mSound').onclick = e => { if (e.target.id === 'mSound') $('mSound').classList.remove('open'); };
+// Android back button: close pop-up, then back to menu, then exit
+try {
+  const App = window.capacitorApp && capacitorApp.App;
+  if (App) App.addListener('backButton', () => {
+    if (closeModals()) return;
+    if (!$('game').classList.contains('hide')) { $('bMenu').click(); return; }
+    App.exitApp();
+  });
+} catch (e) {}
+}
+</script>
+</body>
+</html>
