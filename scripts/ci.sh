@@ -16,6 +16,10 @@ npm install --no-audit --no-fund
 npm test
 npm run build
 npm run icons
+node scripts/pwa.mjs
+
+# iPhone / web version: publish www/ to GitHub Pages (never blocks the APK)
+bash scripts/deploy-pages.sh || echo "::warning::Web app publish to gh-pages failed"
 
 npx cap add android
 node scripts/patch-android.mjs
