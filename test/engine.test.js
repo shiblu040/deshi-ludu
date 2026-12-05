@@ -135,4 +135,79 @@ function rollSeq(g, ds) { let r; for (const d of ds) { r = E.roll(g, d); g = r.g
     if (g.over) games++;
   }
   ok(games === 300, `300 random games finished (${moves} moves)`); }
+
+// ================= Team Up (2 vs 2): red+yellow vs green+blue =================
+function team() { return E.newGame([{ c: 0, name: 'R' }, { c: 1, name: 'G' }, { c: 2, name: 'Y' }, { c: 3, name: 'B' }], { team: true }); }
+const clear = g => [1, 2, 3].forEach(c => setP(g, c, [-1, -1, -1, -1]));
+
+// T1. Turn order is clockwise R -> G -> Y -> B; partners are diagonal
+{ const g = team(); ok(g.team && E.mate(0) === 2 && E.mate(1) === 3 && g.colors.join() === '0,1,2,3', 'team: diagonal partners, clockwise order'); }
+
+// T2. Landing on partner: no cut, no Double
+{ let g = team(); clear(g); setP(g, 0, [10, -1, -1, -1]); setP(g, 2, [at(2, 14), -1, -1, -1]);
+  let r = E.roll(g, 4); g = r.g; const res = E.move(g, E.legal(g, 0, g.dice)[0]);
+  ok(res.ev.cap === 0 && res.g.P[2][0].s === at(2, 14) && res.g.P[0][0].s === 14 && res.g.P[0][0].pr === null, 'team: landing on partner = no cut, no double'); }
+
+// T3. Not unlocked (piece in yard): rolls only for own pieces
+{ let g = team(); clear(g); setP(g, 0, [10, 20, 30, -1]); setP(g, 2, [5, -1, -1, -1]);
+  let r = E.roll(g, 3); ok(!E.legal(r.g, 0, r.g.dice).some(o => o.c === 2), 'team: yard not empty -> cannot move partner'); }
+
+// T4. Unlocked (no piece in yard): roll can move partner's piece
+{ let g = team(); clear(g); setP(g, 0, [10, 20, 30, 56]); setP(g, 2, [5, -1, -1, -1]);
+  let r = E.roll(g, 3); g = r.g; const m = E.legal(g, 0, g.dice).find(o => o.c === 2);
+  ok(!!m, 'team: all out of yard -> partner move offered');
+  const res = E.move(g, m); ok(res.g.P[2][0].s === 8 && E.cur(res.g) === 1, 'team: partner piece moved with my roll, turn passes'); }
+
+// T5. Unlocks mid-set: 6 opens the last yard piece, then 3 can go to the partner
+{ let g = team(); clear(g); setP(g, 0, [56, 56, 56, -1]); setP(g, 2, [5, -1, -1, -1]);
+  let r = rollSeq(g, [6, 3]); ok(r.ev.type === 'batch', 'team: 6,3 playable via partner');
+  g = r.g; let res = E.move(g, E.legal(g, 0, g.dice).find(o => o.k === 'exit'));
+  ok(res.ev.shareOn === true, 'team: sharing unlocks the moment the yard empties');
+  g = res.g; const o = E.legal(g, 0, g.dice); ok(o.some(x => x.c === 2 && x.d === 3), 'team: remaining 3 usable on partner'); }
+
+// T6. Must Kata through partner's piece: penalty falls on the partner piece that could cut
+{ let g = team(); clear(g); setP(g, 0, [40, 41, 42, 43]); setP(g, 2, [at(2, 10), -1, -1, -1]); setP(g, 1, [at(1, 14), -1, -1, -1]);
+  let r = E.roll(g, 4); g = r.g; const o = E.legal(g, 0, g.dice);
+  ok(o.some(x => x.c === 2 && x.cap === 1), 'team: partner piece can cut opponent');
+  const res = E.move(g, o.find(x => x.c === 0 && x.i === 0));
+  ok(res.ev.penalty === 1 && res.ev.penaltyColor === 2 && res.g.P[2][0].s === -1 && res.g.P[0][0].s === 44, 'team: Must Kata penalty hits partner piece, moved piece stays'); }
+
+// T7. Must Kata never counts the partner as a target
+{ let g = team(); clear(g); setP(g, 0, [10, 20, -1, -1]); setP(g, 2, [at(2, 14), -1, -1, -1]);
+  let r = E.roll(g, 4); g = r.g; const res = E.move(g, E.legal(g, 0, g.dice).find(o => o.i === 1));
+  ok(res.ev.penalty === 0 && res.g.P[0][0].s === 10, 'team: no Must Kata against partner'); }
+
+// T8. Partner's Double is not a wall; opponent's Double still is
+{ let g = team(); clear(g); setP(g, 0, [10, -1, -1, -1]); setP(g, 2, [at(2, 12), at(2, 12), -1, -1]); pair(g, 2, 0, 1);
+  ok(E.roll(g, 4).ev.type === 'batch', 'team: can pass partner double');
+  g = team(); clear(g); setP(g, 0, [14, -1, -1, -1]); setP(g, 1, [at(1, 16), at(1, 16), -1, -1]); pair(g, 1, 0, 1);
+  const r = E.roll(g, 4); ok(r.ev.type === 'cancel' && r.ev.reason === 'wall', 'team: opponent double still a wall'); }
+
+// T9. Doubles are own-colour only: partner's guti never pairs with mine
+{ let g = team(); clear(g); setP(g, 0, [10, 56, 56, 56]); setP(g, 2, [at(2, 14), -1, -1, -1]);
+  let r = E.roll(g, 4); g = r.g; const res = E.move(g, E.legal(g, 0, g.dice).find(o => o.c === 0));
+  ok(res.g.P[0][0].pr === null && res.g.P[2][0].pr === null, 'team: no mixed-colour double'); }
+
+// T10. A finished player is not skipped (keeps rolling for partner); team wins when both are home
+{ let g = team(); clear(g); setP(g, 0, [56, 56, 56, 56]); setP(g, 2, [55, 56, 56, 56]); g.turn = 3;
+  let r = E.roll(g, 4); ok(r.ev.type === 'cancel' && E.cur(r.g) === 0, 'team: finished player still gets the turn');
+  g = r.g; r = E.roll(g, 1); g = r.g; const res = E.move(g, E.legal(g, 0, g.dice)[0]);
+  ok(res.ev.teamWin === 0 && res.g.over && res.g.phase === 'over' && res.g.ranks.slice(0, 2).join() === '0,2', 'team: red+yellow win together'); }
+
+// T11. Team Up needs 4 players; otherwise normal game
+{ const g = E.newGame([{ c: 0 }, { c: 2 }], { team: true }); ok(g.team === false, 'team: ignored with 2 players'); }
+
+// T12. Random Team Up games always finish, never stuck
+{ let games = 0;
+  for (let t = 0; t < 150; t++) {
+    let g = team(), guard = 0;
+    while (!g.over && guard++ < 40000) {
+      if (g.phase === 'roll') { g = E.roll(g, 1 + Math.floor(Math.random() * 6)).g; continue; }
+      const o = E.legal(g, E.cur(g), g.dice);
+      if (!o.length) throw new Error('team stuck');
+      g = E.move(g, o[Math.floor(Math.random() * o.length)]).g;
+    }
+    if (g.over && g.winTeam !== null) games++;
+  }
+  ok(games === 150, '150 random Team Up games finished with a winning team'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
