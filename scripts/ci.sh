@@ -19,7 +19,13 @@ npm run icons
 node scripts/pwa.mjs
 
 # iPhone / web version: publish www/ to GitHub Pages (never blocks the APK)
-bash scripts/deploy-pages.sh || echo "::warning::Web app publish to gh-pages failed"
+if ! out="$(bash scripts/deploy-pages.sh 2>&1)"; then
+  echo "$out"
+  creds="$(git config --get-regexp 'http.*extraheader' >/dev/null && echo extraheader || echo none); includeIf=$(git config --get-regexp 'includeif' | wc -l)"
+  echo "::warning::Web app publish failed [$creds]: $(echo "$out" | tail -6 | tr '\n' ' ' | cut -c1-600)"
+else
+  echo "$out"
+fi
 
 npx cap add android
 node scripts/patch-android.mjs
