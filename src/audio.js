@@ -160,6 +160,7 @@ const AU = (() => {
       const u = new SpeechSynthesisUtterance(text); u.lang = code;
       const v = sy.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(code.slice(0, 2)));
       if (v) u.voice = v;
+      else if (code !== 'en-US') return;   // no Bangla voice on this device (common on iPhone): stay silent rather than read Bangla in an English voice
       sy.speak(u);
     } catch (e) {}
   }
