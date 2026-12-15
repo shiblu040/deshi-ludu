@@ -12,6 +12,7 @@ cpSync('src', 'www', { recursive: true });
 cpSync(need(nm('@capacitor/core/dist/capacitor.js')), 'www/capacitor.js');
 cpSync(need(nm('@capacitor-community/text-to-speech/dist/plugin.js')), 'www/plugins/tts.js');
 cpSync(need(nm('@capacitor/app/dist/plugin.js')), 'www/plugins/app.js');
+cpSync(need(nm('peerjs/dist/peerjs.min.js')), 'www/peerjs.min.js');
 
 const css = [];
 for (const [pkg, weights] of [['hind-siliguri', [400, 600, 700]], ['galada', [400]]]) {
