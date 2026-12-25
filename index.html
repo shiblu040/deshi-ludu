@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Deshi Ludu</title>
+<meta name="theme-color" content="#0b5d43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deshi Ludu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: playful courtyard game night, loud and warm
+   IDEA: a hand-painted wooden ludu board on a green cloth
+   PICTURE: the board itself, full width, tokens as glossy wooden pieces
+   COLOUR+TYPE: Bangladesh green cloth, cream board, classic red/green/yellow/blue; Galada + Hind Siliguri
+   LAYOUT: title strip, turn banner, board, dice tray; setup is one calm column */
+:root{color-scheme:light dark;--bg:#0b5d43;--cloth2:#0e6b4e;--board:#fbf3df;--ink:#fff;--dark:#2a1d10;--line:#8a7350;
+--c0:#d8332a;--c1:#1f9d55;--c2:#f0b400;--c3:#2a6fdb;--accent:#ffd34d}
+@media (prefers-color-scheme:dark){:root{--bg:#062b20;--cloth2:#08382a;--board:#efe3c4}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 50% 20%,var(--cloth2),var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button,select,input{font:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-left)) 28px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+h1{font:400 34px/1.05 Galada,"Hind Siliguri",serif;margin:0;flex:1;letter-spacing:.5px}
+h1 small{font:600 13px "Hind Siliguri";opacity:.8;display:block;letter-spacing:0}
+.ib{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #ffffff55;background:#ffffff14;color:#fff;cursor:pointer;font-weight:600}
+.ib:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--board);color:var(--dark);border-radius:18px;padding:18px;box-shadow:0 10px 30px #0006,inset 0 0 0 2px #fff8}
+.card h2{margin:0 0 10px;font-size:18px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.seg button{min-height:46px;border-radius:12px;border:2px solid #d9c9a3;background:#fff;color:var(--dark);font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--dark);border-color:var(--dark);color:#fff}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr) 120px;gap:8px;align-items:center;margin-bottom:8px}
+.dot{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 -3px 0 #0004,0 0 0 2px #fff}
+.prow input,.prow select{min-height:46px;border-radius:12px;border:2px solid #d9c9a3;padding:0 10px;font-size:16px;background:#fff;color:var(--dark);width:100%}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--c0);color:#fff;font-weight:700;font-size:19px;cursor:pointer;box-shadow:0 5px 0 #8e1d17;margin-top:12px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8e1d17}
+.btn.alt{background:var(--dark);box-shadow:0 5px 0 #000}
+.err{color:#b3261e;font-weight:600;min-height:1.5em;margin:4px 0 0}
+.boardbox{position:relative;width:min(100%,calc(100dvh - 330px));min-width:min(100%,300px);margin:0 auto;aspect-ratio:1;background:var(--board);border-radius:14px;padding:6px;box-shadow:0 14px 34px #0007,0 0 0 5px #6b4a22,0 0 0 8px #3d2a12}
+#board{width:100%;height:100%;display:block}
+.pc{cursor:pointer;transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
+.pc .ring{display:none}
+.pc.dbl .ring{display:block}
+.pc.act .body{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.72}}
+/* one pad per player, at that player's side of the board; the far side is turned to face them */
+#game{min-height:calc(100dvh - 80px);display:flex;flex-direction:column;justify-content:center}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.pads.top .pad{transform:rotate(180deg)}
+.pad{--pc:#888;--pt:#fff;border-radius:16px;padding:8px;background:#00000038;border:2px solid #ffffff1f;opacity:.5;display:grid;gap:6px;min-height:118px;align-content:start;transition:opacity .2s,box-shadow .2s}
+.pad.off{visibility:hidden}
+.pad.on{opacity:1;border-color:var(--pc);background:#0000004d;background:color-mix(in srgb,var(--pc) 26%,#0000004d);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 45%,transparent),0 8px 20px #0005}
+.pname{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;line-height:1.2}
+.pname .dot{width:16px;height:16px;flex:none}
+.pname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdice{display:flex;gap:6px;flex-wrap:wrap;min-height:44px}
+.die{width:44px;height:44px;border-radius:10px;border:0;background:#fff;box-shadow:0 3px 0 #b9a77e;cursor:pointer;padding:5px;flex:none}
+.die[aria-pressed=true]{outline:4px solid var(--accent);transform:translateY(-2px)}
+.die.used{opacity:.45}
+.die svg{width:100%;height:100%}
+.rollb{min-height:52px;border:0;border-radius:14px;background:var(--pc);color:var(--pt);font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #0006}
+.rollb:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.rollb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pmsg{font-size:14px;font-weight:600;line-height:1.3;min-height:1.3em}
+.pmsg.bad{background:#ffe1dc;color:#8e1d17;border-radius:8px;padding:4px 8px}
+.pmsg.good{background:#fff;color:var(--dark);border-radius:8px;padding:4px 8px}
+#pick{position:fixed;inset:0;z-index:8;display:none}
+#pick.open{display:block}
+#pick .box{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;border-radius:16px;padding:8px 10px 10px;box-shadow:0 6px 22px #0007;text-align:center;color:#222}
+#pick .q{font-size:12px;font-weight:700;margin-bottom:6px}
+#pick .row{display:flex;gap:10px}
+#pick button{min-width:72px;padding:8px 10px;border:3px solid #fff;border-radius:14px;color:#fff;font:inherit;font-weight:700;font-size:13px;text-shadow:0 1px 2px #0008;box-shadow:0 2px 6px #0005}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.open{display:flex}
+.modal .card{max-width:520px;width:100%;max-height:86vh;overflow:auto}
+.modal ul{padding-inline-start:20px;margin:0}
+.modal li{margin-bottom:8px}
+.rank{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:8px 0;border-bottom:1px dashed #cbb88d}
+.hide{display:none!important}
+.ib.sq{padding:0;width:44px;display:grid;place-items:center}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px dashed #cbb88d;font-weight:700;font-size:18px;cursor:pointer}
+.tog input{position:absolute;opacity:0;pointer-events:none}
+.tog i{flex:none;width:58px;height:32px;border-radius:16px;background:#cbb88d;position:relative;transition:.2s}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:.2s}
+.tog input:checked+i{background:var(--c1)}
+.tog input:checked+i::after{left:29px}
+.tog input:focus-visible+i{outline:3px solid var(--dark);outline-offset:2px}
+.note{font-size:14px;opacity:.75;margin:10px 0 0}
+.tog small{display:block;font-weight:500;font-size:13px;opacity:.75;line-height:1.35;margin-top:2px}
+.tog.dis{opacity:.45}
+.tog.setup{margin:-6px 0 12px;border-bottom:0;background:#fff;border:2px solid #d9c9a3;border-radius:12px;padding:8px 10px}
+.prow.t{grid-template-columns:28px minmax(0,1fr) 104px 52px}
+.tb{font-size:13px;font-weight:700;text-align:center;border-radius:999px;padding:3px 0;color:#fff;background:var(--dark)}
+.tb.t1{background:#7a3b10}.tb.t2{background:#174a78}
+.ptag{font-size:12px;font-weight:700;border-radius:999px;padding:1px 7px;background:#ffffff26;white-space:nowrap}
+.pshare{font-size:12px;font-weight:700;color:var(--dark);background:var(--accent);border-radius:999px;padding:2px 8px;justify-self:start}
+.rolling{animation:shake .4s}
+@keyframes shake{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.pc,.pc.act .body,.rolling{transition:none;animation:none}}
+@media(max-width:400px){h1{font-size:28px}.die{width:40px;height:40px}.prow{grid-template-columns:24px minmax(0,1fr) 100px}}
+.prow{row-gap:6px}
+.prow .pk{grid-column:2/-1}
+.prow .pk select{min-height:40px;font-size:15px}
+.prow input:disabled{opacity:.6}
+.fld{display:block;width:100%;min-height:50px;border-radius:12px;border:2px solid #d9c9a3;padding:0 12px;font-size:18px;background:#fff;color:var(--dark);margin-bottom:10px}
+#jCode{text-transform:uppercase;letter-spacing:.25em;text-align:center;font-weight:700;font-size:22px}
+.code{font:700 40px/1 "Hind Siliguri",monospace;letter-spacing:.2em;text-align:center;background:#fff;border:2px dashed #d9c9a3;border-radius:14px;padding:14px 8px 14px calc(8px + .2em);margin:6px 0 4px;user-select:all;-webkit-user-select:all}
+.seat{display:flex;align-items:center;gap:10px;min-height:50px;border-bottom:1px dashed #cbb88d;font-weight:700;font-size:17px}
+.seat .dot{flex:none}.seat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat small{margin-inline-start:auto;font-weight:600;opacity:.75;white-space:nowrap}
+.seat.open small{opacity:1;color:#8e5a00}
+.btn:disabled{opacity:.45;cursor:default}
+#game.online .pads.top .pad{transform:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="ttl">দেশি লুডু<small id="tag"></small></h1>
+    <button class="ib sq" id="bSound" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ib" id="bRules"></button>
+    <button class="ib hide" id="bMenu"></button>
+  </header>
+
+  <section id="setup" class="card">
+    <h2 id="lLang"></h2>
+    <div class="seg" id="langSeg">
+      <button data-l="en">English</button><button data-l="bn">বাংলা</button><button data-l="nk">নোয়াখালী</button>
+    </div>
+    <h2 id="lPlayers"></h2>
+    <div class="seg" id="numSeg"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+    <h2 id="lMode"></h2>
+    <div class="seg" id="modeSeg"><button data-m="local"></button><button data-m="cpu"></button><button data-m="online"></button></div>
+    <label class="tog setup" id="teamRow1"><span><b class="lTeam"></b><small class="lTeamNote"></small></span><input type="checkbox" id="tTeam1"><i></i></label>
+    <div id="prows"></div>
+    <p class="err" id="err"></p>
+    <button class="btn" id="bStart"></button>
+    <button class="btn alt hide" id="bResume"></button>
+    <button class="btn alt" id="bJoin"></button>
+    <p class="note" id="onNote"></p>
+  </section>
+
+  <section id="lobby" class="card hide">
+    <h2 id="lbTitle"></h2>
+    <div id="lbCodeBox"><p class="note" id="lbShare" style="margin:0"></p><div class="code" id="lbCode"></div><button class="btn alt" id="lbCopy" style="margin-top:6px;min-height:46px;font-size:16px"></button></div>
+    <div id="lbSeats" style="margin-top:12px"></div>
+    <p class="note" id="lbStatus"></p>
+    <button class="btn" id="lbStart"></button>
+    <button class="btn alt" id="lbLeave"></button>
+  </section>
+
+  <section id="game" class="hide">
+    <div class="pads top"><div class="pad" id="pad0"></div><div class="pad" id="pad1"></div></div>
+    <div class="boardbox"><svg id="board" viewBox="0 0 15 15" role="img" aria-label="Ludo board"></svg></div>
+    <div class="pads bot"><div class="pad" id="pad3"></div><div class="pad" id="pad2"></div></div>
+  </section>
+</div>
+
+<div class="modal" id="mRules"><div class="card"><h2 id="rTitle"></h2><ul id="rList"></ul><button class="btn alt" id="rClose"></button></div></div>
+<div class="modal" id="mSound"><div class="card"><h2 id="sTitle"></h2>
+  <label class="tog"><span id="sMusic"></span><input type="checkbox" id="tMusic"><i></i></label>
+  <label class="tog"><span id="sSfx"></span><input type="checkbox" id="tSfx"><i></i></label>
+  <label class="tog"><span id="sVoice"></span><input type="checkbox" id="tVoice"><i></i></label>
+  <label class="tog" id="teamRow2"><span><b class="lTeam"></b><small class="lTeamNote"></small></span><input type="checkbox" id="tTeam2"><i></i></label>
+  <p class="note" id="sNote"></p>
+  <button class="btn alt" id="sClose"></button></div></div>
+<div class="modal" id="mJoin"><div class="card"><h2 id="jTitle"></h2>
+  <input class="fld" id="jName" maxlength="14" autocomplete="off"><input class="fld" id="jCode" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <p class="err" id="jErr"></p><button class="btn" id="jGo"></button><button class="btn alt" id="jClose"></button></div></div>
+<div id="pick"><div class="box"><div class="q" id="pickQ"></div><div class="row" id="pickRow"></div></div></div>
+<div class="modal" id="mOver"><div class="card"><h2 id="oTitle"></h2><div id="oList"></div><button class="btn" id="oNew"></button></div></div>
+
+<script src="capacitor.js"></script>
+<script src="plugins/tts.js"></script>
+<script src="plugins/app.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="audio.js"></script>
+<script src="watermark.js"></script>
+<script src="ice.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
